@@ -13,6 +13,15 @@ We do not condone using this project as a means for piracy in any form. This pro
 * Added a built-in shader compiler for backends/platforms that support it.
 * Added various other backends to windows aside from the usual DirectX 9 backends
 
+## iPhone / iPad (this fork)
+
+This fork adds an iOS build that plays **your own Sonic Origins packs for Sonic 1, Sonic 2 and Sonic CD** (`Sonic1u.rsdk`, `Sonic2u.rsdk`, `SonicCDu.rsdk`) through RSDKv5U's legacy modes. Sonic 3 & Knuckles from Origins does not work, Origins Plus content stays disabled, and the Origins packs have no audio. No game data is included.
+
+* Download the unsigned `RSDKv5U.ipa` from [Releases](https://github.com/Yello4/rsdkv5u-ios/releases) and sideload it (Sideloadly, AltStore or SideStore with a free Apple ID).
+* Copy the packs into **Files > On My iPhone > RSDKv5U**; the app asks which game to start.
+* Step-by-step guide (no Mac needed): [docs/iOS-GUIDE.md](docs/iOS-GUIDE.md)
+* Built by [.github/workflows/build-ios.yml](.github/workflows/build-ios.yml) (`platforms/iOS.cmake`, Xcode, unsigned); tags named `ios-v*` publish a pre-release.
+
 ## If you are here for Sonic Mania:
 You have the option of building RSDKv5 alongside Mania in [the Sonic Mania Decompilation repo](https://github.com/RSDKModding/Sonic-Mania-Decompilation).
 
