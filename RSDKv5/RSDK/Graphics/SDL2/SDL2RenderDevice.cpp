@@ -24,7 +24,7 @@ bool RenderDevice::Init()
 
     SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
 
-    uint8 flags = 0;
+    uint32 flags = 0;
 
 #if RETRO_PLATFORM == RETRO_ANDROID
     videoSettings.windowed = false;
@@ -37,6 +37,18 @@ bool RenderDevice::Init()
     int32 w        = landscape ? dm.h : dm.w;
 
     videoSettings.windowWidth = ((float)SCREEN_YSIZE * h / w);
+
+#elif RETRO_PLATFORM == RETRO_iOS
+    // full screen landscape; touches must not turn into fake mouse clicks (the touch controls read real touches)
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
+    SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
+    videoSettings.windowed    = false;
+    videoSettings.exclusiveFS = false;
+    videoSettings.bordered    = false;
+    flags |= SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_BORDERLESS;
 
 #elif RETRO_PLATFORM == RETRO_SWITCH
     videoSettings.windowed     = false;
@@ -68,6 +80,10 @@ bool RenderDevice::Init()
     }
 
     PrintLog(PRINT_NORMAL, "w: %d h: %d windowed: %d", videoSettings.windowWidth, videoSettings.windowHeight, videoSettings.windowed);
+
+#if RETRO_PLATFORM == RETRO_iOS
+    iOS_KeepScreenAwake(); // no dimming / auto-lock while playing
+#endif
 
     if (!SetupRendering() || !AudioDevice::Init())
         return false;
@@ -298,6 +314,10 @@ void RenderDevice::FlipScreen()
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0xFF - (dimAmount * 0xFF));
         SDL_RenderFillRect(renderer, NULL);
     }
+#if RETRO_TOUCH_OVERLAY
+    TouchOverlay::Draw(renderer);
+#endif
+
     // no change here
     SDL_RenderPresent(renderer);
 }
@@ -751,6 +771,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
             SKU::userCore->focusState = 0;
 #endif
             break;
+
+#if RETRO_PLATFORM == RETRO_iOS
+        case SDL_APP_DIDENTERFOREGROUND: iOS_KeepScreenAwake(); break;
+#endif
 
         case SDL_APP_WILLENTERBACKGROUND:
 #if RETRO_REV02

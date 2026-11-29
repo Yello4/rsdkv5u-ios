@@ -785,4 +785,6 @@ inline void GetUnknownInputValue(int32 inputSlot, int32 type, int32 *value)
 
 } // namespace RSDK
 
+#include "Touch/TouchOverlay.hpp"
+
 #endif // !INPUT_H

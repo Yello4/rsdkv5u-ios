@@ -1155,6 +1155,13 @@ void RSDK::SKU::InitUserDirectory()
     sprintf_s(buffer, sizeof(buffer), "%s/RSDKv5/", getResourcesPath());
     SKU::SetUserFileCallbacks(buffer, NULL, NULL);
 
+#elif RETRO_PLATFORM == RETRO_iOS
+
+    // the app's Documents folder, shown in the Files app (data packs, Settings.ini, saves, mods, log.txt)
+    char buffer[0x200];
+    sprintf_s(buffer, sizeof(buffer), "%s/", getResourcesPath());
+    SKU::SetUserFileCallbacks(buffer, NULL, NULL);
+
 #elif RETRO_PLATFORM == RETRO_ANDROID
 
     // done by javaside

@@ -1,5 +1,3 @@
-*
-!.gitignore
-!README.md
-![Ii]nfo.plist
-!Default.png
+# Downloaded by the iOS workflow (see platforms/iOS.cmake); not committed
+libogg/
+libtheora/

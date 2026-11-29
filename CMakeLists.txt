@@ -94,7 +94,9 @@ if(COMPILE_OGG)
 endif()
 
 if(COMPILE_THEORA)
-    set(THEORA_DIR dependencies/android/libtheora)
+    if(NOT DEFINED THEORA_DIR)
+        set(THEORA_DIR dependencies/android/libtheora)
+    endif()
 
     add_library(libtheora STATIC
         ${THEORA_DIR}/lib/analyze.c
@@ -144,6 +146,12 @@ if(DEFINED DEP_PATH)
     target_include_directories(RetroEngine PRIVATE
         dependencies/${DEP_PATH}/
     )
+endif()
+
+# Desktop test switch for the on-screen touch controls (always on for iOS). RSDK_FAKE_TOUCH="x,y;..." injects touches.
+option(RETRO_TOUCH_OVERLAY_TEST "Build the iOS touch controls into a desktop SDL2 build for testing." OFF)
+if(RETRO_TOUCH_OVERLAY_TEST)
+    target_compile_definitions(RetroEngine PRIVATE RETRO_TOUCH_OVERLAY=1 RETRO_TOUCH_OVERLAY_TEST=1)
 endif()
 
 if(NOT DEFINED GAME_STATIC)

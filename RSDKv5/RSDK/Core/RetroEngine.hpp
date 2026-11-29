@@ -125,8 +125,10 @@ enum GameRegions {
 #define RETRO_PLATFORM   (RETRO_iOS)
 #define RETRO_DEVICETYPE (RETRO_MOBILE)
 #elif TARGET_OS_IPHONE
-#define RETRO_PLATFORM   (RETRO_iOS)
-#define RETRO_DEVICETYPE (RETRO_MOBILE)
+#define RETRO_PLATFORM (RETRO_iOS)
+// iOS port: the Sonic Origins data packs were built for PC/consoles ("STANDARD"); the on-screen controls are
+// provided by the engine (Input/Touch/TouchOverlay), so the legacy scripts run their standard (controller) paths.
+#define RETRO_DEVICETYPE (RETRO_STANDARD)
 #elif TARGET_OS_MAC
 #define RETRO_PLATFORM   (RETRO_OSX)
 #define RETRO_DEVICETYPE (RETRO_STANDARD)

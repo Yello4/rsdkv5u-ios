@@ -24,6 +24,12 @@ RetroEngine RSDK::engine = RetroEngine();
 
 int32 RSDK::RunRetroEngine(int32 argc, char *argv[])
 {
+#if RETRO_PLATFORM == RETRO_iOS
+    // pick a data pack from Documents (or explain where to put one) before the engine starts
+    if (!iOS_PrepareLaunch())
+        return 0;
+#endif
+
     ParseArguments(argc, argv);
 
     if (engine.consoleEnabled)
@@ -701,7 +707,8 @@ void RSDK::InitEngine()
                 default:
                 case RETRO_WIN: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_WIN; break;
                 case RETRO_OSX: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_OSX; break;
-                case RETRO_iOS: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_iOS; break;
+                // iOS port: report Windows like the PC Origins release the packs come from (see RETRO_DEVICETYPE)
+                case RETRO_iOS: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_WIN; break;
                 case RETRO_XB1: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_XBOX_360; break;
                 case RETRO_PS4: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_PS3; break;
                 case RETRO_ANDROID: Legacy::gamePlatformID = Legacy::LEGACY_RETRO_ANDROID; break;

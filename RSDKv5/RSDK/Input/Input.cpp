@@ -52,6 +52,10 @@ int32 RSDK::gamePadCount               = 0;
 #include "Paddleboat/PDBInputDevice.cpp"
 #endif
 
+#if RETRO_TOUCH_OVERLAY
+#include "Touch/TouchOverlay.cpp"
+#endif
+
 void RSDK::RemoveInputDevice(InputDevice *targetDevice)
 {
     if (targetDevice) {
@@ -230,6 +234,11 @@ void RSDK::ProcessInput()
 
 #if !RETRO_REV02 && RETRO_INPUTDEVICE_KEYBOARD
     RSDK::SKU::HandleSpecialKeys();
+#endif
+
+#if RETRO_TOUCH_OVERLAY
+    // on-screen d-pad / jump / pause -> controller presses (works in v5 and legacy v4/v3 modes)
+    TouchOverlay::ApplyToControllers();
 #endif
 
     for (int32 c = 0; c <= PLAYER_COUNT; ++c) {
