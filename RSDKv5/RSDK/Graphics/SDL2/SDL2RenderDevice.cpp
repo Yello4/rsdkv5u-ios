@@ -773,7 +773,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
             break;
 
 #if RETRO_PLATFORM == RETRO_iOS
-        case SDL_APP_DIDENTERFOREGROUND: iOS_KeepScreenAwake(); break;
+        case SDL_APP_DIDENTERFOREGROUND:
+            iOS_KeepScreenAwake();
+            AudioDevice::Resume();
+            break;
 #endif
 
         case SDL_APP_WILLENTERBACKGROUND:
@@ -1079,6 +1082,10 @@ bool RenderDevice::ProcessEvents()
 
 #if RETRO_TOUCH_OVERLAY_TEST
     TouchOverlay::TestPollFakeTouchFile();
+    // desktop test builds only: keep input running on the empty "no game" screen, so the touch layer can be tested
+    // without game data (the dev menu is not usable for this, it reacts to touches itself)
+    if (sceneInfo.state == ENGINESTATE_NONE)
+        ProcessInput();
 #endif
 
     return isRunning;
