@@ -148,7 +148,7 @@ if(DEFINED DEP_PATH)
     )
 endif()
 
-# Desktop test switch for the on-screen touch controls (always on for iOS). RSDK_FAKE_TOUCH="x,y;..." injects touches.
+# Desktop test switch for the on-screen touch controls (always on for iOS). RSDK_FAKE_TOUCH_FILE=<file with "x,y;..."> injects touches.
 option(RETRO_TOUCH_OVERLAY_TEST "Build the iOS touch controls into a desktop SDL2 build for testing." OFF)
 if(RETRO_TOUCH_OVERLAY_TEST)
     target_compile_definitions(RetroEngine PRIVATE RETRO_TOUCH_OVERLAY=1 RETRO_TOUCH_OVERLAY_TEST=1)

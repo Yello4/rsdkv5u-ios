@@ -1069,6 +1069,10 @@ bool RenderDevice::ProcessEvents()
             return false;
     }
 
+#if RETRO_TOUCH_OVERLAY_TEST
+    TouchOverlay::TestPollFakeTouchFile();
+#endif
+
     return isRunning;
 }
 

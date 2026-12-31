@@ -45,14 +45,27 @@ static Layout GetLayout(float w, float h)
 }
 
 #if RETRO_TOUCH_OVERLAY_TEST
-// test hook for desktop builds: RSDK_FAKE_TOUCH="x,y;x,y" (normalised 0..1 window coordinates)
-static void InjectFakeTouches()
+// test hook for desktop builds, behaves like real SDL finger events: the file named by RSDK_FAKE_TOUCH_FILE holds
+// "x,y;x,y" (normalised 0..1 window coordinates, empty = no fingers). touchInfo is only rewritten when the file
+// changes, exactly like the SDL_FINGER* handler only rewrites it when a finger event arrives.
+void TestPollFakeTouchFile()
 {
-    const char *env = getenv("RSDK_FAKE_TOUCH");
-    if (!env || !*env)
+    static char last[0x200] = { 1, 0 };
+    const char *path        = getenv("RSDK_FAKE_TOUCH_FILE");
+    if (!path || !*path)
         return;
+    char buf[0x200] = { 0 };
+    FILE *f         = fopen(path, "rb");
+    if (f) {
+        fread(buf, 1, sizeof(buf) - 1, f);
+        fclose(f);
+    }
+    if (!strcmp(buf, last))
+        return;
+    strcpy(last, buf);
+
     touchInfo.count = 0;
-    const char *p   = env;
+    const char *p   = buf;
     while (*p && touchInfo.count < 0x10) {
         float x = 0, y = 0;
         if (sscanf(p, "%f,%f", &x, &y) != 2)
@@ -66,15 +79,12 @@ static void InjectFakeTouches()
             break;
         p = next + 1;
     }
+    PrintLog(PRINT_NORMAL, "[touch-test] fingers=%d", touchInfo.count);
 }
 #endif
 
 void ApplyToControllers()
 {
-#if RETRO_TOUCH_OVERLAY_TEST
-    InjectFakeTouches();
-#endif
-
     heldUp = heldDown = heldLeft = heldRight = heldJump = heldPause = false;
 
     float w        = (float)outW;
@@ -122,6 +132,18 @@ void ApplyToControllers()
             continue;
         }
     }
+
+#if RETRO_TOUCH_OVERLAY_TEST
+    {
+        static int32 lastMask = -1;
+        int32 mask = (heldUp << 0) | (heldDown << 1) | (heldLeft << 2) | (heldRight << 3) | (heldJump << 4) | (heldPause << 5);
+        if (mask != lastMask) {
+            PrintLog(PRINT_NORMAL, "[touch-test] held: up=%d down=%d left=%d right=%d jump=%d pause=%d (touch0 at %.3f,%.3f)", heldUp, heldDown,
+                     heldLeft, heldRight, heldJump, heldPause, touchInfo.count ? touchInfo.x[0] : -1.0f, touchInfo.count ? touchInfo.y[0] : -1.0f);
+            lastMask = mask;
+        }
+    }
+#endif
 
     if (anyDown)
         framesSinceTouch = 0;
