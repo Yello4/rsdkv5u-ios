@@ -773,7 +773,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
             break;
 
 #if RETRO_PLATFORM == RETRO_iOS
-        case SDL_APP_DIDENTERFOREGROUND: iOS_KeepScreenAwake(); break;
+        case SDL_APP_DIDENTERFOREGROUND:
+            iOS_KeepScreenAwake();
+            AudioDevice::Resume();
+            break;
 #endif
 
         case SDL_APP_WILLENTERBACKGROUND:
@@ -785,6 +788,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
         case SDL_APP_TERMINATING: isRunning = false; break;
 
         case SDL_MOUSEBUTTONDOWN:
+#if RETRO_TOUCH_OVERLAY
+            if (event.button.which == SDL_TOUCH_MOUSEID)
+                break; // touches are read from the SDL_FINGER* events below
+#endif
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT: touchInfo.down[0] = true; touchInfo.count = 1;
 #if !RETRO_REV02
@@ -802,6 +809,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
             break;
 
         case SDL_MOUSEBUTTONUP:
+#if RETRO_TOUCH_OVERLAY
+            if (event.button.which == SDL_TOUCH_MOUSEID)
+                break;
+#endif
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT: touchInfo.down[0] = false; touchInfo.count = 0;
 #if !RETRO_REV02
@@ -1068,6 +1079,14 @@ bool RenderDevice::ProcessEvents()
         if (!isRunning)
             return false;
     }
+
+#if RETRO_TOUCH_OVERLAY_TEST
+    TouchOverlay::TestPollFakeTouchFile();
+    // desktop test builds only: keep input running on the empty "no game" screen, so the touch layer can be tested
+    // without game data (the dev menu is not usable for this, it reacts to touches itself)
+    if (sceneInfo.state == ENGINESTATE_NONE)
+        ProcessInput();
+#endif
 
     return isRunning;
 }

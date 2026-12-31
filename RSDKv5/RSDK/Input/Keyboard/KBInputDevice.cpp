@@ -710,6 +710,9 @@ RSDK::SKU::InputDeviceKeyboard *RSDK::SKU::InitKeyboardDevice(uint32 id)
 
 void RSDK::SKU::InputDeviceKeyboard::UpdateInput()
 {
+#if !RETRO_TOUCH_OVERLAY
+    // (touch-overlay builds skip this: the mouse cursor position used to overwrite touchInfo.x[0]/y[0] every frame,
+    //  which moved the first finger on the screen to the cursor position (top-left on iOS) and broke the touch controls)
     if (!this->controllerID) {
         Vector2 cursorPos{};
 
@@ -735,6 +738,7 @@ void RSDK::SKU::InputDeviceKeyboard::UpdateInput()
             }
         }
     }
+#endif
 
     this->prevButtonMasks = this->buttonMasks;
     this->buttonMasks     = keyState[this->controllerID];

@@ -13,7 +13,7 @@ No Mac needed. You need a Windows PC, your iPhone and its cable, and a free Appl
 | Sonic CD | `SonicCDu.rsdk` | ✅ Yes |
 | Sonic 3 & Knuckles | `Sonic3ku.rsdk` | ❌ No. Its game code is inside the Origins program, not in the file. |
 
-**The games have no sound.** Sonic Origins keeps its music and sound effects outside these files, so the app can't play them. That's normal, not a bug.
+**The games have no sound on their own.** Sonic Origins keeps its music and sound effects outside these files, so with only the Origins files the game is silent. That's normal, not a bug. You can add the sound yourself as a mod, see "Adding sound" below.
 
 Origins Plus extras (like Amy) are turned off, same as every public build of this engine.
 
@@ -89,6 +89,21 @@ Check the files are **right inside** the RSDKv5U folder (not in another folder) 
 
 **Controls:** d-pad on the left, jump on the lower right, pause in the top right. A Bluetooth controller (Xbox, PlayStation) works too.
 
+**Change the controls:** hold the pause button for 2 seconds (a yellow ring fills up). Then:
+- drag the d-pad, jump or pause button to where you want it,
+- **SMALLER** / **BIGGER** change their size,
+- **FAINTER** / **BRIGHTER** make them more or less see-through,
+- **RESET** puts everything back, **DONE** saves.
+
+The game pauses while you do this; unpause it when you're done. Your layout is saved in `TouchControls.ini` in the app's folder (delete that file to go back to the normal layout).
+
+## Adding sound
+
+1. In the app's folder (Files app > On My iPhone > RSDKv5U), make a folder `mods`, inside it a folder `audio`, and inside that a folder `Data`.
+2. In `Data`, make a `Music` folder for the music (`.ogg`) and a `SoundFX` folder for the sound effects (`.wav`). The files must come from a version of the game that has them, with the same names and sub-folders that game uses.
+3. Make a text file `mods/audio/mod.ini` with one line: `Name=Audio`
+4. Open the app. It switches the mod on by itself.
+
 Your saves and settings stay in the same RSDKv5U folder.
 
 ## Part 8: Every 7 days
@@ -102,7 +117,8 @@ With a free Apple ID the app stops opening after **7 days**. Just install it aga
 - **"No game data found"**: the files aren't in **On My iPhone > RSDKv5U** yet. Do Part 6 again.
 - **"This pack may not work"**: you picked Sonic 3 & Knuckles or a file from a different game. Pick Sonic 1, 2 or CD.
 - **App closes right away**: did you do Part 3? Has it been 7 days (Part 8)?
-- **No sound**: normal, see the top of this guide.
+- **No sound**: normal with only the Origins files, see "Adding sound". Sound plays even when the silent switch is on; check the volume buttons.
+- **Controls don't react**: update to the newest app version (versions before 1.0.1 had a bug where a single finger did nothing).
 - **The RSDKv5U folder isn't in Files**: open the app once (Part 4), then close and reopen Files.
 
 ### Send the log

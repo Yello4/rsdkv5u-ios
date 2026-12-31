@@ -17,4 +17,8 @@ bool iOS_PrepareLaunch(void);
 // Called once the engine window exists: keeps the screen from dimming/locking during play.
 void iOS_KeepScreenAwake(void);
 
+// Puts the app's audio session in the Playback category (sound plays even with the ring/silent switch on silent,
+// mixes with other apps' audio) and activates it. Called before the audio device opens and when the app comes back.
+void iOS_ActivateAudioSession(void);
+
 #endif

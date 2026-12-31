@@ -23,6 +23,11 @@ namespace RSDK
 namespace TouchOverlay
 {
 
+#if RETRO_TOUCH_OVERLAY_TEST
+// desktop test builds: called once per frame from the event loop (see RSDK_FAKE_TOUCH_FILE)
+void TestPollFakeTouchFile();
+#endif
+
 // call after the input devices have been updated and before press/down states are worked out
 void ApplyToControllers();
 

@@ -13,6 +13,7 @@ bool32 AudioDevice::Init()
     }
 
     SDL_AudioSpec want;
+    SDL_zero(want); // (was left uninitialised: userdata/padding/size held garbage)
     want.freq     = AUDIO_FREQUENCY;
     want.format   = AUDIO_F32SYS;
     want.samples  = MIX_BUFFER_SIZE / AUDIO_CHANNELS;
@@ -23,6 +24,8 @@ bool32 AudioDevice::Init()
     if ((device = SDL_OpenAudioDevice(nullptr, 0, &want, &deviceSpec, SDL_AUDIO_ALLOW_SAMPLES_CHANGE)) > 0) {
         SDL_PauseAudioDevice(device, SDL_FALSE);
         audioState = true;
+        PrintLog(PRINT_NORMAL, "Audio device opened (%s): %d Hz, %d channels, %d samples", SDL_GetCurrentAudioDriver(), deviceSpec.freq,
+                 deviceSpec.channels, deviceSpec.samples);
     }
     else {
         PrintLog(PRINT_NORMAL, "ERROR: Unable to open audio device!");
@@ -31,6 +34,18 @@ bool32 AudioDevice::Init()
 
     return true;
 }
+
+#if RETRO_PLATFORM == RETRO_iOS
+// iOS: after a phone call, Siri, another app taking the audio session, or coming back from the background,
+// make sure the session is active again and the device is running (SDL only pauses on interruption).
+void AudioDevice::Resume()
+{
+    if (!device)
+        return;
+    iOS_ActivateAudioSession();
+    SDL_PauseAudioDevice(device, SDL_FALSE);
+}
+#endif
 
 void AudioDevice::Release()
 {

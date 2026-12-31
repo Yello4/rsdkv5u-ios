@@ -9,6 +9,7 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
 
 #include "SDL.h"
 
@@ -52,6 +53,22 @@ void iOS_KeepScreenAwake(void)
             [UIApplication sharedApplication].idleTimerDisabled = YES;
         else
             dispatch_sync(dispatch_get_main_queue(), ^{ [UIApplication sharedApplication].idleTimerDisabled = YES; });
+    }
+}
+
+static void LogLine(const char *fmt, ...);
+
+void iOS_ActivateAudioSession(void)
+{
+    @autoreleasepool {
+        AVAudioSession *session = [AVAudioSession sharedInstance];
+        NSError *err            = nil;
+        // Playback: not muted by the ring/silent switch. MixWithOthers: same options SDL uses by default, so SDL keeps it.
+        if (![session setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:&err])
+            LogLine("[iOS] audio: could not set the Playback category: %s", err ? [[err localizedDescription] UTF8String] : "?");
+        err = nil;
+        if (![session setActive:YES error:&err])
+            LogLine("[iOS] audio: could not activate the audio session: %s", err ? [[err localizedDescription] UTF8String] : "?");
     }
 }
 
@@ -322,7 +339,17 @@ static void WriteHelpFile()
     fprintf(f, "or any single pack named Data.rsdk.\n\n");
     fprintf(f, "Sonic 3 & Knuckles from Origins does NOT work (its game code is not in the data pack).\n\n");
     fprintf(f, "Copy the .rsdk file(s) here, then open the app. With more than one pack, the app asks which game to start.\n");
-    fprintf(f, "Settings.ini, saves and log.txt are written here too. Send log.txt if something goes wrong.\n");
+    fprintf(f, "Settings.ini, saves and log.txt are written here too. Send log.txt if something goes wrong.\n\n");
+    fprintf(f, "NO SOUND? The Sonic Origins packs have no music or sound effects inside them (Origins plays its audio from\n");
+    fprintf(f, "its own program), so with Origins packs the game is silent until you add the audio as a mod:\n");
+    fprintf(f, "  1. In this folder make:  mods/audio/Data/Music   and   mods/audio/Data/SoundFX\n");
+    fprintf(f, "  2. Put the .ogg music files in Music and the .wav sound effects in SoundFX (from a version of the game\n");
+    fprintf(f, "     that has them, using the same file names and sub-folders that game uses).\n");
+    fprintf(f, "  3. Make a text file mods/audio/mod.ini containing:  Name=Audio\n");
+    fprintf(f, "The app switches on every mod folder it finds (it writes mods/modconfig.ini for you).\n");
+    fprintf(f, "Mod folder names are made lower-case automatically, because the engine looks them up in lower case.\n\n");
+    fprintf(f, "TOUCH CONTROLS: hold the pause button for 2 seconds to move them, resize them or make them more see-through.\n");
+    fprintf(f, "The layout is saved in TouchControls.ini (delete that file to go back to the normal layout).\n");
     fprintf(f, "No game data comes with the app.\n");
     fclose(f);
 }
@@ -335,6 +362,118 @@ static void RotateLog()
         remove(prev.c_str());
         rename(log.c_str(), prev.c_str());
     }
+}
+
+// mods/<folder>/mod.ini found -> make sure the folder name is lower case (the engine reads modconfig.ini keys in lower
+// case and the iPhone file system is case-sensitive) and that modconfig.ini switches it on. Returns how many are on.
+static int EnableMods()
+{
+    std::string modsDir = DocPath("mods");
+    std::vector<std::string> folders;
+    @autoreleasepool {
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSArray *items    = [fm contentsOfDirectoryAtPath:[NSString stringWithUTF8String:modsDir.c_str()] error:nil];
+        for (NSString *item in items) {
+            std::string name = [item UTF8String];
+            std::string dir  = modsDir + "/" + name;
+            BOOL isDir       = NO;
+            if (![fm fileExistsAtPath:[NSString stringWithUTF8String:dir.c_str()] isDirectory:&isDir] || !isDir)
+                continue;
+            if (!FileExists(dir + "/mod.ini")) {
+                LogLine("[iOS] mods/%s has no mod.ini, skipped", name.c_str());
+                continue;
+            }
+            std::string lower = Lower(name);
+            if (lower != name) {
+                std::string to = modsDir + "/" + lower;
+                if (!FileExists(to + "/mod.ini") && rename(dir.c_str(), to.c_str()) == 0)
+                    LogLine("[iOS] renamed mods/%s to mods/%s", name.c_str(), lower.c_str());
+                else
+                    LogLine("[iOS] could not rename mods/%s to lower case", name.c_str());
+            }
+            folders.push_back(lower);
+        }
+    }
+    if (folders.empty())
+        return 0;
+
+    std::string cfg = modsDir + "/modconfig.ini";
+    std::vector<std::string> lines;
+    {
+        FILE *f = fopen(cfg.c_str(), "r");
+        if (f) {
+            char buf[0x400];
+            while (fgets(buf, sizeof(buf), f)) {
+                std::string line = buf;
+                while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+                lines.push_back(line);
+            }
+            fclose(f);
+        }
+    }
+
+    int modsHeader = -1, active = 0;
+    std::vector<std::string> listed;
+    bool inMods = false;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        std::string t = lines[i];
+        t.erase(0, t.find_first_not_of(" \t"));
+        if (!t.empty() && t[0] == '[') {
+            inMods = Lower(t).rfind("[mods]", 0) == 0;
+            if (inMods)
+                modsHeader = (int)i;
+            continue;
+        }
+        size_t eq = t.find('=');
+        if (inMods && eq != std::string::npos) {
+            std::string key = Lower(t.substr(0, eq));
+            key.erase(key.find_last_not_of(" \t") + 1);
+            listed.push_back(key);
+            std::string val = Lower(t.substr(eq + 1));
+            if (!val.empty() && (val[0] == 'y' || val[0] == '1' || val[0] == 't'))
+                active++;
+        }
+    }
+    bool changed = false;
+    if (modsHeader < 0) {
+        lines.push_back("[Mods]");
+        modsHeader = (int)lines.size() - 1;
+        changed    = true;
+    }
+    for (const std::string &m : folders) {
+        if (std::find(listed.begin(), listed.end(), m) == listed.end()) {
+            lines.insert(lines.begin() + modsHeader + 1, m + "=y");
+            LogLine("[iOS] switched on mod %s", m.c_str());
+            active++;
+            changed = true;
+        }
+    }
+    if (changed) {
+        FILE *f = fopen(cfg.c_str(), "w");
+        if (f) {
+            for (const std::string &line : lines) fprintf(f, "%s\n", line.c_str());
+            fclose(f);
+        }
+    }
+    return active;
+}
+
+// One-time heads-up: Origins packs are silent without an audio mod (asked about in issue #1)
+static void MaybeExplainNoAudio(const std::string &pack, int activeMods)
+{
+    std::string l = Lower(pack);
+    bool origins  = l.find("u.rsdk") != std::string::npos; // Sonic1u / Sonic2u / SonicCDu
+    std::string flag = DocPath(".no-audio-note-shown");
+    if (!origins || activeMods > 0 || FileExists(flag))
+        return;
+    LogLine("[iOS] Origins pack without audio mods: showing the no-sound note");
+    Ask("About sound",
+        "Sonic Origins packs have no music or sound effects inside them (Origins plays its audio from its own program), so the game "
+        "will be silent.\n\nTo get sound, add the audio files as a mod. The steps are in \"HOW TO ADD GAMES.txt\" in this app's folder.",
+        { "OK" });
+    FILE *f = fopen(flag.c_str(), "w");
+    if (f)
+        fclose(f);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -353,7 +492,13 @@ bool iOS_PrepareLaunch(void)
     WriteHelpFile();
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    // the iPhone's motion sensor must not show up as a "joystick" (it made the touch controls hide themselves)
+    SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
+    // touches must reach the game as fingers only, never as fake mouse clicks
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
     SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
+    iOS_ActivateAudioSession();
 
     {
         struct utsname sys;
@@ -436,6 +581,9 @@ bool iOS_PrepareLaunch(void)
         }
 
         WriteSettings(pack);
+        int activeMods = EnableMods();
+        LogLine("[iOS] active mods: %d", activeMods);
+        MaybeExplainNoAudio(pack, activeMods);
         LogLine("[iOS] starting engine with %s", pack.c_str());
         return true;
     }

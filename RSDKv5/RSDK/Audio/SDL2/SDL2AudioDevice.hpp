@@ -10,6 +10,9 @@ public:
 
     static bool32 Init();
     static void Release();
+#if RETRO_PLATFORM == RETRO_iOS
+    static void Resume();
+#endif
 
     static void FrameInit() {}
 
