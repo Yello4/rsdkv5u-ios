@@ -785,6 +785,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
         case SDL_APP_TERMINATING: isRunning = false; break;
 
         case SDL_MOUSEBUTTONDOWN:
+#if RETRO_TOUCH_OVERLAY
+            if (event.button.which == SDL_TOUCH_MOUSEID)
+                break; // touches are read from the SDL_FINGER* events below
+#endif
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT: touchInfo.down[0] = true; touchInfo.count = 1;
 #if !RETRO_REV02
@@ -802,6 +806,10 @@ void RenderDevice::ProcessEvent(SDL_Event event)
             break;
 
         case SDL_MOUSEBUTTONUP:
+#if RETRO_TOUCH_OVERLAY
+            if (event.button.which == SDL_TOUCH_MOUSEID)
+                break;
+#endif
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT: touchInfo.down[0] = false; touchInfo.count = 0;
 #if !RETRO_REV02
